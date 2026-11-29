@@ -2,13 +2,16 @@
 
 云平台不会占用大家闲鱼账号，能实现秒级 **商品上新监控** / **价格变动监控** / **定向卖家监控** / **多渠道通知** / **大模型+决策模型 AI研判** / **强制私聊卖家** / **一键跳转下单** 等功能。
 
-目前正在积极准备内测中，未很快会向大家开放体验。
+目前正在积极准备内测中，未来很快会向大家开放体验。
 基于强大的云平台能力，平台支持海量关键词实时监控，提供 API 接入，欢迎有意进行商业合作的用户联系我洽谈。
 
-邮箱 **dingyufei615@qq.com**
-或微信
+邮箱 **dingyufei615@qq.com**  **52067x@gmail.com**
+或联系团队技术人员微信
 
-<img width="444" height="564" alt="656405bc35381d5f443d7b24e322fd42" src="https://github.com/user-attachments/assets/7b54055d-0bae-4c16-9180-2c20d08ebd80" />
+<img width="222" height="282" alt="656405bc35381d5f443d7b24e322fd42" src="https://github.com/user-attachments/assets/7b54055d-0bae-4c16-9180-2c20d08ebd80" />
+
+<img width="222" height="300" alt="e95fd2d9d9e47954f7ddfeb6c2f265bd" src="https://github.com/user-attachments/assets/104ba05d-f71b-4267-b0d4-b11517195ce6" />
+
 
 
 # 闲鱼智能监控系统
