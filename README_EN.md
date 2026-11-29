@@ -1,3 +1,18 @@
+Important notice: [A new powerful cloud hosting platform is about to be released](https://github.com/Usagi-org/ai-goofish-monitor/issues/547)
+
+The cloud platform will not occupy everyone's XIANYU account, capable of achieving second-level **product launch monitoring** / **price change monitoring** / **targeted seller monitoring** / **multi-channel notifications** / **large model + decision model AI analysis** / **forced private chat with sellers** / **one-click order placement** and other functions.
+
+We are currently actively preparing for the internal test, and it will be opened to everyone for experience very soon.
+Based on the powerful cloud platform capabilities, the platform supports real-time monitoring of massive keywords, provides API access, and is welcome to users interested in commercial cooperation to contact me for discussions.
+
+Email **dingyufei615@qq.com** **52067x@gmail.com**
+Or contact the team's technical staff on WeChat
+
+<img width="222" height="282" alt="656405bc35381d5f443d7b24e322fd42" src="https://github.com/user-attachments/assets/7b54055d-0bae-4c16-9180-2c20d08ebd80" />
+
+<img width="222" height="300" alt="e95fd2d9d9e47954f7ddfeb6c2f265bd" src="https://github.com/user-attachments/assets/104ba05d-f71b-4267-b0d4-b11517195ce6" />
+
+
 # Xianyu Intelligent Monitor Bot
 
 [中文](README.md) ｜ [English]
