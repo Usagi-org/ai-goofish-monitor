@@ -8,8 +8,6 @@
 邮箱 **dingyufei615@qq.com**  **52067x@gmail.com**
 或联系团队技术人员微信
 
-<img width="222" height="282" alt="656405bc35381d5f443d7b24e322fd42" src="https://github.com/user-attachments/assets/7b54055d-0bae-4c16-9180-2c20d08ebd80" />
-
 <img width="222" height="300" alt="e95fd2d9d9e47954f7ddfeb6c2f265bd" src="https://github.com/user-attachments/assets/104ba05d-f71b-4267-b0d4-b11517195ce6" />
 
 
