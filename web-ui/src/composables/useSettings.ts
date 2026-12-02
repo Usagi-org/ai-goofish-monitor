@@ -5,6 +5,7 @@ import type {
   NotificationSettingsUpdate,
   NotificationTestResponse,
   AiSettings,
+  AiProviderPreset,
   RotationSettings,
   SystemStatus
 } from '@/api/settings'
@@ -12,10 +13,11 @@ import type {
 export function useSettings() {
   const notificationSettings = ref<NotificationSettings>({})
   const aiSettings = ref<AiSettings>({})
+  const aiProviders = ref<AiProviderPreset[]>([])
   const rotationSettings = ref<RotationSettings>({})
   const systemStatus = ref<SystemStatus | null>(null)
   const isReady = ref(false)
-  
+
   const isLoading = ref(false)
   const isSaving = ref(false)
   const error = ref<Error | null>(null)
@@ -24,16 +26,18 @@ export function useSettings() {
     isLoading.value = true
     error.value = null
     try {
-      const [notif, ai, rotation, status] = await Promise.all([
+      const [notif, ai, rotation, status, providers] = await Promise.all([
         settingsApi.getNotificationSettings(),
         settingsApi.getAiSettings(),
         settingsApi.getRotationSettings(),
-        settingsApi.getSystemStatus()
+        settingsApi.getSystemStatus(),
+        settingsApi.getAiProviders()
       ])
       notificationSettings.value = notif
       aiSettings.value = ai
       rotationSettings.value = rotation
       systemStatus.value = status
+      aiProviders.value = providers.providers
     } catch (e) {
       if (e instanceof Error) error.value = e
     } finally {
@@ -85,6 +89,24 @@ export function useSettings() {
       throw e
     } finally {
       isSaving.value = false
+    }
+  }
+
+  function selectedAiProvider(): AiProviderPreset | undefined {
+    const providerId = aiSettings.value.AI_PROVIDER
+    return aiProviders.value.find((provider) => provider.id === providerId)
+  }
+
+  function applyAiProvider(providerId: string) {
+    aiSettings.value.AI_PROVIDER = providerId
+    const provider = aiProviders.value.find((item) => item.id === providerId)
+    if (!provider) return
+    if (provider.base_url) {
+      aiSettings.value.OPENAI_BASE_URL = provider.base_url
+    }
+    const models = provider.models
+    if (models.length && !models.includes(aiSettings.value.OPENAI_MODEL_NAME || '')) {
+      aiSettings.value.OPENAI_MODEL_NAME = models[0]
     }
   }
 
@@ -149,6 +171,7 @@ export function useSettings() {
   return {
     notificationSettings,
     aiSettings,
+    aiProviders,
     rotationSettings,
     systemStatus,
     isLoading,
@@ -159,6 +182,8 @@ export function useSettings() {
     saveNotificationSettings,
     testNotification,
     saveAiSettings,
+    applyAiProvider,
+    selectedAiProvider,
     saveRotationSettings,
     testAiConnection,
     refreshStatus,

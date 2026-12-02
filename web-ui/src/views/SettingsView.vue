@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/composables/useSettings'
 import type { NotificationSettingsUpdate, NotificationTestResponse } from '@/api/settings'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,11 +14,13 @@ import { toast } from '@/components/ui/toast'
 import { getPromptContent, listPrompts, updatePrompt } from '@/api/prompts'
 import NotificationSettingsPanel from '@/components/settings/NotificationSettingsPanel.vue'
 import RotationSettingsPanel from '@/components/settings/RotationSettingsPanel.vue'
+import AiProviderPanel from '@/components/settings/AiProviderPanel.vue'
 const { t } = useI18n()
 
 const {
   notificationSettings,
   aiSettings,
+  aiProviders,
   rotationSettings,
   systemStatus,
   isLoading,
@@ -30,6 +31,7 @@ const {
   saveNotificationSettings,
   testNotification,
   saveAiSettings,
+  applyAiProvider,
   saveRotationSettings,
   testAiConnection
 } = useSettings()
@@ -197,44 +199,16 @@ watch(selectedPrompt, async (value) => {
 
       <!-- AI Tab -->
       <TabsContent value="ai">
-        <Card>
-          <CardHeader>
-            <CardTitle>{{ t('settings.ai.title') }}</CardTitle>
-            <CardDescription>{{ t('settings.ai.description') }}</CardDescription>
-          </CardHeader>
-          <CardContent v-if="isReady" class="space-y-4">
-            <div class="grid gap-2">
-              <Label>API Base URL</Label>
-              <Input v-model="aiSettings.OPENAI_BASE_URL" placeholder="https://api.openai.com/v1" />
-            </div>
-            <div class="grid gap-2">
-              <Label>API Key</Label>
-              <Input
-                v-model="aiSettings.OPENAI_API_KEY"
-                type="password"
-                :placeholder="t('settings.ai.keyPlaceholder')"
-              />
-              <p class="text-xs text-gray-500">
-                {{ systemStatus?.env_file.openai_api_key_set ? t('settings.ai.keyConfigured') : t('settings.ai.keyMissing') }}
-              </p>
-            </div>
-            <div class="grid gap-2">
-              <Label>{{ t('settings.ai.modelName') }}</Label>
-              <Input v-model="aiSettings.OPENAI_MODEL_NAME" placeholder="gpt-3.5-turbo" />
-            </div>
-            <div class="grid gap-2">
-              <Label>{{ t('settings.ai.proxy') }}</Label>
-              <Input v-model="aiSettings.PROXY_URL" placeholder="http://127.0.0.1:7890" />
-            </div>
-          </CardContent>
-          <CardContent v-else class="py-8 text-sm text-gray-500">
-            {{ t('settings.ai.loading') }}
-          </CardContent>
-          <CardFooter v-if="isReady" class="flex gap-2">
-            <Button variant="outline" @click="handleTestAi" :disabled="isSaving">{{ t('settings.ai.testConnection') }}</Button>
-            <Button @click="handleSaveAi" :disabled="isSaving">{{ t('settings.ai.save') }}</Button>
-          </CardFooter>
-        </Card>
+        <AiProviderPanel
+          :settings="aiSettings"
+          :providers="aiProviders"
+          :is-ready="isReady"
+          :is-saving="isSaving"
+          :api-key-configured="Boolean(systemStatus?.env_file.openai_api_key_set)"
+          @select-provider="applyAiProvider"
+          @save="handleSaveAi"
+          @test="handleTestAi"
+        />
       </TabsContent>
 
       <!-- Rotation Tab -->

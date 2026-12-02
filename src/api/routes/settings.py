@@ -23,6 +23,11 @@ from src.services.ai_request_compat import (
     is_chat_completions_api_unsupported_error,
     is_responses_api_unsupported_error,
 )
+from src.services.ai_provider_catalog import (
+    DEFAULT_PROVIDER_ID,
+    list_provider_presets,
+    resolve_base_url,
+)
 from src.services.ai_response_parser import extract_ai_response_content
 from src.services.notification_config_service import (
     NotificationSettingsValidationError,
@@ -99,8 +104,9 @@ class NotificationTestRequest(BaseModel):
 
 
 class AISettingsModel(BaseModel):
-    """AI设置模型"""
+    """桌面可配置的 OpenAI 兼容模型设置。"""
 
+    AI_PROVIDER: Optional[str] = None
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_BASE_URL: Optional[str] = None
     OPENAI_MODEL_NAME: Optional[str] = None
@@ -248,27 +254,46 @@ async def get_system_status(
             "openai_api_key_set": bool(openai_api_key),
             "openai_base_url_set": bool(openai_base_url),
             "openai_model_name_set": bool(openai_model_name),
+            "ai_provider": env_manager.get_value("AI_PROVIDER", DEFAULT_PROVIDER_ID),
             **build_notification_status_flags(notification_settings),
         },
         "configured_notification_channels": build_configured_channels(notification_settings),
     }
 
 
+@router.get("/ai/providers")
+async def get_ai_providers():
+    """列出内置的多家 OpenAI 兼容服务商预设。"""
+    return {
+        "default": DEFAULT_PROVIDER_ID,
+        "providers": list_provider_presets(),
+    }
+
+
 @router.get("/ai")
 async def get_ai_settings():
+    current_provider = env_manager.get_value("AI_PROVIDER", DEFAULT_PROVIDER_ID)
+    current_base_url = env_manager.get_value("OPENAI_BASE_URL", "")
     return {
-        "OPENAI_BASE_URL": env_manager.get_value("OPENAI_BASE_URL", ""),
+        "AI_PROVIDER": current_provider or DEFAULT_PROVIDER_ID,
+        "OPENAI_BASE_URL": current_base_url,
         "OPENAI_MODEL_NAME": env_manager.get_value("OPENAI_MODEL_NAME", ""),
         "SKIP_AI_ANALYSIS": env_manager.get_value("SKIP_AI_ANALYSIS", "false").lower() == "true",
         "PROXY_URL": env_manager.get_value("PROXY_URL", ""),
+        "api_key_configured": bool(env_manager.get_value("OPENAI_API_KEY", "")),
+        "resolved_base_url": resolve_base_url(current_provider, current_base_url),
     }
 
 
 @router.put("/ai")
 async def update_ai_settings(settings: AISettingsModel):
     updates = {}
+    if settings.AI_PROVIDER is not None:
+        updates["AI_PROVIDER"] = settings.AI_PROVIDER.strip() or "custom"
     if settings.OPENAI_API_KEY is not None:
-        updates["OPENAI_API_KEY"] = settings.OPENAI_API_KEY
+        api_key = settings.OPENAI_API_KEY.strip()
+        if api_key:
+            updates["OPENAI_API_KEY"] = api_key
     if settings.OPENAI_BASE_URL is not None:
         updates["OPENAI_BASE_URL"] = settings.OPENAI_BASE_URL
     if settings.OPENAI_MODEL_NAME is not None:
@@ -286,27 +311,46 @@ async def update_ai_settings(settings: AISettingsModel):
 
 
 @router.post("/ai/test")
-async def test_ai_settings(settings: dict):
-    """测试AI模型设置是否有效"""
+async def test_ai_settings(payload: dict):
+    """测试当前表单中的服务商 / 密钥 / 模型组合是否可用。"""
     try:
         from openai import OpenAI
         import httpx
 
         stored_api_key = env_manager.get_value("OPENAI_API_KEY", "")
-        submitted_api_key = settings.get("OPENAI_API_KEY", "")
+        submitted_api_key = (payload.get("OPENAI_API_KEY") or "").strip()
         api_key = submitted_api_key or stored_api_key
+
+        provider_id = payload.get("AI_PROVIDER") or env_manager.get_value(
+            "AI_PROVIDER", DEFAULT_PROVIDER_ID
+        )
+        submitted_base_url = (payload.get("OPENAI_BASE_URL") or "").strip()
+        base_url = submitted_base_url or resolve_base_url(
+            provider_id,
+            env_manager.get_value("OPENAI_BASE_URL", ""),
+        )
+        model_name = (payload.get("OPENAI_MODEL_NAME") or "").strip()
+
+        if not base_url:
+            return {
+                "success": False,
+                "message": "请先选择服务商或填写 API Base URL。",
+            }
+        if not model_name:
+            return {"success": False, "message": "请先填写模型名称。"}
+        if not api_key:
+            return {"success": False, "message": "请先填写 API Key。"}
 
         client_params = {
             "api_key": api_key,
-            "base_url": settings.get("OPENAI_BASE_URL", ""),
+            "base_url": base_url,
             "timeout": httpx.Timeout(30.0),
         }
 
-        proxy_url = settings.get("PROXY_URL", "")
+        proxy_url = payload.get("PROXY_URL", "")
         if proxy_url:
             client_params["http_client"] = httpx.Client(proxy=proxy_url)
 
-        model_name = settings.get("OPENAI_MODEL_NAME", "")
         client = OpenAI(**client_params)
         messages = [{"role": "user", "content": AI_TEST_PROMPT}]
         api_mode = CHAT_COMPLETIONS_API_MODE
@@ -339,8 +383,9 @@ async def test_ai_settings(settings: dict):
 
         return {
             "success": True,
-            "message": "AI模型连接测试成功！",
+            "message": f"连接成功：{model_name}",
             "response": extract_ai_response_content(response),
+            "base_url": base_url,
         }
     except Exception as exc:
         return {

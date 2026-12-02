@@ -39,7 +39,8 @@ else:
 
 
 class AISettings(_EnvSettings):
-    """AI模型配置"""
+    """AI模型配置，provider 名称仅用于 UI 预设；运行时统一使用 OpenAI 兼容 API。"""
+    provider: str = _env_field("custom", "AI_PROVIDER")
     api_key: Optional[str] = _env_field(None, "OPENAI_API_KEY")
     base_url: str = _env_field("", "OPENAI_BASE_URL")
     model_name: str = _env_field("", "OPENAI_MODEL_NAME")

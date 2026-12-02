@@ -58,10 +58,24 @@ export interface NotificationTestResponse {
 }
 
 export interface AiSettings {
+  AI_PROVIDER?: string
   OPENAI_API_KEY?: string
   OPENAI_BASE_URL?: string
   OPENAI_MODEL_NAME?: string
   PROXY_URL?: string
+  SKIP_AI_ANALYSIS?: boolean
+  api_key_configured?: boolean
+  resolved_base_url?: string
+}
+
+export interface AiProviderPreset {
+  id: string
+  label: string
+  base_url: string
+  models: string[]
+  supports_vision: boolean
+  docs: string
+  note: string
 }
 
 export interface RotationSettings {
@@ -131,6 +145,10 @@ export async function testNotificationSettings(
 
 export async function getAiSettings(): Promise<AiSettings> {
   return await http('/api/settings/ai')
+}
+
+export async function getAiProviders(): Promise<{ default: string; providers: AiProviderPreset[] }> {
+  return await http('/api/settings/ai/providers')
 }
 
 export async function updateAiSettings(settings: AiSettings): Promise<void> {

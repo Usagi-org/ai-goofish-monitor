@@ -1,15 +1,14 @@
-python-dotenv
-playwright
-requests
-openai
-fastapi
-uvicorn[standard]
-pydantic-settings
-jinja2
-aiofiles
-python-socks
-apscheduler
-httpx[socks]
-Pillow
-pyzbar
-qrcode
+# Runtime dependencies for the desktop build, pinned to the versions this
+# application was verified against. Install into .venv-build only.
+python-dotenv==1.1.0
+playwright==1.65.3
+requests==2.32.5
+openai==2.43.0
+fastapi==0.139.0
+uvicorn[standard]==0.51.0
+pydantic-settings==2.12.0
+jinja2==3.1.6
+aiofiles==25.1.0
+python-socks==3.2.2
+apscheduler==3.11.3
+httpx[socks]==0.28.1
