@@ -334,10 +334,13 @@ def test_ai_settings_fall_back_to_runtime_environment_when_env_file_missing(tmp_
     ai_response = client.get("/api/settings/ai")
     assert ai_response.status_code == 200
     assert ai_response.json() == {
+        "AI_PROVIDER": "custom",
         "OPENAI_BASE_URL": "https://runtime.example.com/v1",
         "OPENAI_MODEL_NAME": "runtime-model",
         "SKIP_AI_ANALYSIS": False,
         "PROXY_URL": "http://127.0.0.1:7890",
+        "api_key_configured": True,
+        "resolved_base_url": "https://runtime.example.com/v1",
     }
 
     status_response = client.get("/api/settings/status")
