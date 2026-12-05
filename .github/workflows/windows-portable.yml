@@ -1,0 +1,60 @@
+name: windows-portable
+
+# 构建 Windows 便携包（内含 Python 运行时 + 依赖 + 前端产物），
+# 普通用户在 Release 里下载解压后双击「一键部署.bat」即可，无需安装任何环境。
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web-ui/package-lock.json
+
+      - name: Build web UI
+        working-directory: web-ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build portable bundle
+        shell: powershell
+        run: |
+          ./scripts/windows/build-offline-bundle.ps1 -SkipFrontend -NoMirror -OutDir ./dist-release
+
+      - name: Show artifact
+        shell: powershell
+        run: |
+          Get-ChildItem ./dist-release | Format-Table Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          path: |
+            dist-release/*.zip
+            dist-release/*.sha256
+          retention-days: 14
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" ./dist-release/*.zip ./dist-release/*.sha256 --clobber
