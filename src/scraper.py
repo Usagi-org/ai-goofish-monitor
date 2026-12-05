@@ -86,6 +86,12 @@ def _is_login_url(url: str) -> bool:
 
 def _resolve_browser_channel() -> str:
     global EDGE_DOCKER_WARNING_PRINTED
+    # 允许用环境变量显式指定内核（chromium / chrome / msedge）。
+    # 主要用于既没装 Chrome 也没装 Edge 的机器：一键部署脚本会装好 Playwright 自带的
+    # Chromium，并写入 BROWSER_CHANNEL=chromium，行为与 Docker 镜像一致。
+    override = (os.getenv("BROWSER_CHANNEL") or "").strip().lower()
+    if override in ("chromium", "chrome", "msedge"):
+        return override
     if RUNNING_IN_DOCKER:
         if LOGIN_IS_EDGE and not EDGE_DOCKER_WARNING_PRINTED:
             print(

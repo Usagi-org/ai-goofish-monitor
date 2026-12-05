@@ -15,3 +15,7 @@ prompts/
 .serena/
 price_history/
 data/
+.venv/
+tools/
+.runtime/
+dist-release/
