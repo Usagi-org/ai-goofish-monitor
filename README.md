@@ -106,6 +106,35 @@ docker compose up -d
 
 
 
+## 🪟 Windows 一键部署（普通用户推荐）
+
+不需要提前安装 Python / Node.js，也不需要管理员权限：
+
+1. 到 [Releases](https://github.com/Usagi-org/ai-goofish-monitor/releases) 下载
+   `ai-goofish-monitor-windows-*.zip`（已内含 Python 运行时、依赖与前端产物）
+2. 解压到任意目录（路径尽量短，不带 `! # % ^ &`），双击 `一键部署.bat`
+3. 等进度跑完，浏览器会自动打开 `http://127.0.0.1:8000`，用向导里设置的账号密码登录
+
+| 脚本 | 作用 |
+| --- | --- |
+| `一键部署.bat` | 首次部署：检查/补齐环境 → 生成 `.env` → 启动服务 → 打开浏览器 |
+| `一键启动.bat` | 日常启动（已部署过） |
+| `一键停止.bat` | 停止服务（含爬虫子进程），并关闭服务窗口 |
+| `一键更新.bat` | 拉取代码 + 更新依赖 + 重建前端 + 重启（仅 git 安装） |
+| `一键诊断.bat` | 生成环境体检报告，反馈问题用 |
+
+用源码 zip 或 `git clone` 也可以：脚本会自动安装当前用户级 Python 3.12、下载便携
+Node 构建前端、中文系统自动使用国内镜像源，重复运行是幂等的（失败可重试）。
+完整说明与排障见 [docs/WINDOWS_DEPLOYMENT.md](docs/WINDOWS_DEPLOYMENT.md)。
+
+三种部署方式任选：
+
+| 方式 | 文档 | 适合 |
+| --- | --- | --- |
+| Windows 一键部署（双击 bat / 便携包） | [docs/WINDOWS_DEPLOYMENT.md](docs/WINDOWS_DEPLOYMENT.md) | 个人电脑，什么都不想装 |
+| 手工部署（一步一步敲命令） | [docs/DEPLOY_MANUAL.md](docs/DEPLOY_MANUAL.md) | 零环境起步、想完全掌控每一步、二次开发 |
+| Docker 容器 | [docs/DEPLOY_DOCKER.md](docs/DEPLOY_DOCKER.md) | 服务器 / NAS / 长期挂机 |
+
 ## 用户使用说明
 
 <details>
