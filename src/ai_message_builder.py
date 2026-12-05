@@ -1,12 +1,37 @@
 """
 AI 请求消息构造辅助函数
 """
+import copy
+import json
 from typing import Dict, List, Union
 
 
 TEXT_ONLY_ANALYSIS_NOTE = (
     "补充说明：本次未提供商品图片，请仅根据商品文字字段和卖家信息判断，不要推断图片内容。"
 )
+
+SELLER_PROMPT_OMIT_FIELDS = {"卖家头像链接"}
+SELLER_LIST_PROMPT_OMIT_FIELDS = {"商品ID", "商品主图", "评价ID", "评价图片"}
+
+
+def build_analysis_product_json(product_data: dict) -> str:
+    """Build a compact prompt copy without bulky seller metadata.
+
+    The original record is left unchanged so storage and exports retain all fields.
+    """
+    prompt_data = copy.deepcopy(product_data)
+    seller_info = prompt_data.get("卖家信息")
+    if isinstance(seller_info, dict):
+        for field in SELLER_PROMPT_OMIT_FIELDS:
+            seller_info.pop(field, None)
+        for value in seller_info.values():
+            if not isinstance(value, list):
+                continue
+            for entry in value:
+                if isinstance(entry, dict):
+                    for field in SELLER_LIST_PROMPT_OMIT_FIELDS:
+                        entry.pop(field, None)
+    return json.dumps(prompt_data, ensure_ascii=False)
 
 
 def build_analysis_text_prompt(

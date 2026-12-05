@@ -27,6 +27,7 @@ from src.config import (
     client,
 )
 from src.ai_message_builder import (
+    build_analysis_product_json,
     build_analysis_text_prompt,
     build_user_message_content,
 )
@@ -311,7 +312,7 @@ async def get_ai_analysis(product_data, image_paths=None, prompt_text=""):
         safe_print("   [AI分析] 错误：未提供AI分析所需的prompt文本。")
         return None
 
-    product_details_json = json.dumps(product_data, ensure_ascii=False, indent=2)
+    product_details_json = build_analysis_product_json(product_data)
     system_prompt = prompt_text
 
     if AI_DEBUG_MODE:
