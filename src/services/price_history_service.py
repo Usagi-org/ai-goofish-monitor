@@ -213,8 +213,8 @@ def _dedupe_latest(records: Iterable[dict], group_key: str) -> list[dict]:
 
 
 def _summarize_prices(records: Iterable[dict]) -> dict:
-    entries = [record for record in records if parse_price_value(record.get("price")) is not None]
-    prices = [float(record["price"]) for record in entries]
+    parsed_prices = [parse_price_value(record.get("price")) for record in records]
+    prices = [price for price in parsed_prices if price is not None]
     if not prices:
         return {
             "sample_count": 0,
@@ -286,7 +286,8 @@ def build_item_price_context(
 
     latest_item_snapshot = item_snapshots[-1]
     price_now = current_price if current_price is not None else parse_price_value(latest_item_snapshot.get("price"))
-    historical_prices = [float(record["price"]) for record in item_snapshots if parse_price_value(record.get("price")) is not None]
+    parsed_item_prices = [parse_price_value(record.get("price")) for record in item_snapshots]
+    historical_prices = [price for price in parsed_item_prices if price is not None]
     source_snapshots = market_snapshots if market_snapshots is not None else snapshots
     latest_run_id = str(source_snapshots[-1].get("run_id") or "") if source_snapshots else ""
     latest_market = _dedupe_latest(
