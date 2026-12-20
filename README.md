@@ -340,6 +340,8 @@ AI 模式会先生成分析标准，再创建任务。现在该流程已改为�
 
 以及感谢 ClaudeCode/Gemini/Codex 等模型工具，解放双手 体验Vibe Coding的快乐。
 
+感谢 B站UP主 分享的视频教程：https://www.youtube.com/watch?v=RRV6pju6b1s
+
 </details>
 
 
