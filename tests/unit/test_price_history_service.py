@@ -1,7 +1,10 @@
+import pytest
+
 from src.services.price_history_service import (
     build_item_price_context,
     build_price_history_insights,
     load_price_snapshots,
+    parse_price_value,
     record_market_snapshots,
 )
 
@@ -97,3 +100,86 @@ def test_record_market_snapshots_and_build_price_history_insights(tmp_path, monk
     assert item_context["max_price"] == 10000.0
     assert item_context["price_change_amount"] == -500.0
     assert item_context["deal_label"] == "高性价比"
+
+
+@pytest.mark.parametrize('raw', [
+    '万', '约1万', 'NaN', 'Infinity', '-inf', '1e308万',
+    float('nan'), float('inf'), True, 10 ** 400,
+])
+def test_invalid_price_is_not_an_observation(raw):
+    assert parse_price_value(raw) is None
+
+
+@pytest.mark.parametrize(('raw', 'expected'), [
+    ('¥1,200.50', 1200.5),
+    (' ￥1.25万 ', 12500),
+    ('0.000123万', 1.23),
+    (0, 0),
+    (10.126, 10.13),
+])
+def test_parse_price_scales_before_rounding(raw, expected):
+    assert parse_price_value(raw) == expected
+
+
+def test_invalid_quotes_do_not_interrupt_batch_or_reserve_item_id(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    seen = set()
+    records = record_market_snapshots(
+        keyword='相机',
+        task_name='相机价格',
+        run_id='mixed',
+        items=[
+            {'商品ID': 'a', '当前售价': '¥500'},
+            {'商品ID': 'b', '当前售价': '约1万'},
+            {'商品ID': 'c', '当前售价': 'Infinity'},
+            {'商品ID': 'b', '当前售价': '￥1.2万'},
+        ],
+        seen_item_ids=seen,
+    )
+    assert seen == {'a', 'b'}
+    assert [row['price'] for row in records] == [500, 12000]
+    stored = load_price_snapshots('相机')
+    assert {row['item_id']: row['price'] for row in stored} == {'a': 500, 'b': 12000}
+    summary = build_price_history_insights('相机')['market_summary']
+    assert summary['sample_count'] == 2
+    assert summary['avg_price'] == 6250
+
+
+def test_context_uses_last_two_valid_observations_and_normalizes_market():
+    snapshots = [
+        {'item_id': 'a', 'price': '¥1,200'},
+        {'item_id': 'a', 'price': '暂无'},
+        {'item_id': 'a', 'price': '0.1万'},
+        {'item_id': 'a', 'price': 'NaN'},
+    ]
+    market = [
+        {'item_id': 'b', 'price': '￥1,400'},
+        {'item_id': 'c', 'price': '约1万'},
+        {'item_id': 'd', 'price': 800},
+    ]
+    context = build_item_price_context(
+        snapshots, item_id='a', current_price=None, market_snapshots=market,
+    )
+    assert context['observation_count'] == 2
+    assert context['current_price'] == 1000
+    assert context['price_change_amount'] == -200
+    assert context['price_change_percent'] == -16.67
+    assert context['market_avg_price'] == 1100
+    assert context['median_price'] == 1100
+
+
+def test_all_invalid_history_matches_missing_item():
+    snapshots = [
+        {'item_id': 'a', 'price': None},
+        {'item_id': 'a', 'price': '万'},
+        {'item_id': 'b', 'price': 100},
+    ]
+    context = build_item_price_context(snapshots, item_id='a', current_price=50)
+    assert context == build_item_price_context([], item_id='a', current_price=50)
+
+
+def test_zero_current_price_does_not_fall_back_to_history():
+    context = build_item_price_context(
+        [{'item_id': 'a', 'price': '¥100'}], item_id='a', current_price=0,
+    )
+    assert context['current_price'] == 0
