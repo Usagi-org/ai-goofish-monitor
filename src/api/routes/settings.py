@@ -299,7 +299,7 @@ async def test_ai_settings(settings: dict):
         client_params = {
             "api_key": api_key,
             "base_url": settings.get("OPENAI_BASE_URL", ""),
-            "timeout": httpx.Timeout(30.0),
+            "timeout": 30.0,
         }
 
         proxy_url = settings.get("PROXY_URL", "")
