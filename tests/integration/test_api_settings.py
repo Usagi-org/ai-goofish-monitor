@@ -1,3 +1,4 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -437,3 +438,40 @@ def test_ai_test_endpoint_falls_back_to_responses_when_chat_completions_api_404(
     assert request_history[0][1]["messages"][0]["content"] == settings.AI_TEST_PROMPT
     assert request_history[1][0] == "responses"
     assert request_history[1][1]["input"][0]["content"][0]["text"] == settings.AI_TEST_PROMPT
+
+
+@pytest.mark.parametrize("proxy_url", ["", "http://127.0.0.1:9"])
+def test_ai_test_endpoint_builds_real_openai_client(tmp_path, monkeypatch, proxy_url):
+    """不替换 OpenAI 构造函数，确保客户端参数能被已安装的 SDK 接受。"""
+    _clear_settings_env(monkeypatch)
+    for key in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(key, raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text("", encoding="utf-8")
+    monkeypatch.setattr(env_manager, "env_file", env_file)
+    client = _build_settings_client()
+    captured_clients = []
+
+    def _fake_create_ai_response_sync(ai_client, _api_mode, _request_params):
+        captured_clients.append(ai_client)
+        return "OK"
+
+    monkeypatch.setattr(
+        settings, "create_ai_response_sync", _fake_create_ai_response_sync
+    )
+
+    response = client.post(
+        "/api/settings/ai/test",
+        json={
+            "OPENAI_API_KEY": "demo",
+            "OPENAI_BASE_URL": "https://example.com/v1/",
+            "OPENAI_MODEL_NAME": "demo-model",
+            "PROXY_URL": proxy_url,
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["success"] is True, payload["message"]
+    assert payload["response"] == "OK"
+    assert captured_clients[0].timeout == 30.0
