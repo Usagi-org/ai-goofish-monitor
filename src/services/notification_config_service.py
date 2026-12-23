@@ -17,6 +17,7 @@ NOTIFICATION_FIELD_MAP = {
     "PUSHPLUS_TOPIC": "pushplus_topic",
     "GOTIFY_URL": "gotify_url",
     "GOTIFY_TOKEN": "gotify_token",
+    "MEOWPUSH_KEY": "meowpush_key",
     "BARK_URL": "bark_url",
     "WX_BOT_URL": "wx_bot_url",
     "TELEGRAM_BOT_TOKEN": "telegram_bot_token",
@@ -34,6 +35,7 @@ NOTIFICATION_FIELD_MAP = {
 CHANNEL_NOTIFICATION_FIELDS = {
     "ntfy": {"NTFY_TOPIC_URL"},
     "pushplus": {"PUSHPLUS_TOKEN", "PUSHPLUS_TOPIC"},
+    "meowpush": {"MEOWPUSH_KEY"},
     "bark": {"BARK_URL"},
     "gotify": {"GOTIFY_URL", "GOTIFY_TOKEN"},
     "wecom": {"WX_BOT_URL"},
@@ -53,6 +55,7 @@ CHANNEL_NOTIFICATION_FIELDS = {
 }
 
 SECRET_NOTIFICATION_FIELDS = {
+    "MEOWPUSH_KEY",
     "BARK_URL",
     "GOTIFY_TOKEN",
     "WX_BOT_URL",
@@ -101,6 +104,7 @@ def build_notification_settings_response(
         "PUSHPLUS_TOPIC": notification_settings.pushplus_topic or "",
         "GOTIFY_URL": notification_settings.gotify_url or "",
         "GOTIFY_TOKEN": "",
+        "MEOWPUSH_KEY": "",
         "BARK_URL": "",
         "WX_BOT_URL": "",
         "TELEGRAM_BOT_TOKEN": "",
@@ -133,6 +137,7 @@ def build_notification_status_flags(
         "pushplus_token_set": bool(notification_settings.pushplus_token),
         "gotify_url_set": bool(notification_settings.gotify_url),
         "gotify_token_set": bool(notification_settings.gotify_token),
+        "meowpush_key_set": bool(notification_settings.meowpush_key),
         "bark_url_set": bool(notification_settings.bark_url),
         "wx_bot_url_set": bool(notification_settings.wx_bot_url),
         "telegram_bot_token_set": bool(notification_settings.telegram_bot_token),
@@ -151,6 +156,8 @@ def build_configured_channels(
         channels.append("ntfy")
     if notification_settings.pushplus_token:
         channels.append("pushplus")
+    if notification_settings.meowpush_key:
+        channels.append("meowpush")
     if notification_settings.bark_url:
         channels.append("bark")
     if notification_settings.gotify_url and notification_settings.gotify_token:
@@ -190,6 +197,9 @@ def prepare_notification_settings_update(
         value = normalized_values[attr_name]
         if isinstance(value, bool):
             updates[env_name] = "true" if value else "false"
+            continue
+        if value is None and env_name == "MEOWPUSH_KEY":
+            updates[env_name] = ""
             continue
         if value is None:
             deletions.append(env_name)
@@ -266,6 +276,7 @@ def load_notification_settings() -> NotificationSettings:
             "pushplus_topic": _normalize_existing_text(env_manager.get_value("PUSHPLUS_TOPIC")),
             "gotify_url": _normalize_existing_text(env_manager.get_value("GOTIFY_URL")),
             "gotify_token": _normalize_existing_text(env_manager.get_value("GOTIFY_TOKEN")),
+            "meowpush_key": _normalize_existing_text(env_manager.get_value("MEOWPUSH_KEY")),
             "bark_url": _normalize_existing_text(env_manager.get_value("BARK_URL")),
             "wx_bot_url": _normalize_existing_text(env_manager.get_value("WX_BOT_URL")),
             "telegram_bot_token": _normalize_existing_text(env_manager.get_value("TELEGRAM_BOT_TOKEN")),
@@ -297,6 +308,8 @@ def _normalize_patch_value(env_name: str, value):
     if value is None:
         return None
     text = str(value).strip()
+    if env_name == "MEOWPUSH_KEY" and text and not text.startswith("mp"):
+        raise NotificationSettingsValidationError("喵Push 推送密钥须以 mp 开头")
     return text or None
 
 

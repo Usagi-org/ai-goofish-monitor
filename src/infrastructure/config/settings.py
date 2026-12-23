@@ -61,6 +61,7 @@ class NotificationSettings(_EnvSettings):
     pushplus_topic: Optional[str] = _env_field(None, "PUSHPLUS_TOPIC")
     gotify_url: Optional[str] = _env_field(None, "GOTIFY_URL")
     gotify_token: Optional[str] = _env_field(None, "GOTIFY_TOKEN")
+    meowpush_key: Optional[str] = _env_field(None, "MEOWPUSH_KEY", repr=False)
     bark_url: Optional[str] = _env_field(None, "BARK_URL")
     wx_bot_url: Optional[str] = _env_field(None, "WX_BOT_URL")
     telegram_bot_token: Optional[str] = _env_field(None, "TELEGRAM_BOT_TOKEN")
@@ -84,6 +85,7 @@ class NotificationSettings(_EnvSettings):
             self.pushplus_token,
             self.wx_bot_url,
             self.gotify_url and self.gotify_token,
+            self.meowpush_key,
             self.bark_url,
             self.telegram_bot_token and self.telegram_chat_id,
             self.webhook_url

@@ -1,6 +1,7 @@
 from .base import NotificationClient, NotificationMessage
 from .bark_client import BarkClient
 from .gotify_client import GotifyClient
+from .meowpush_client import MeowPushClient
 from .ntfy_client import NtfyClient
 from .telegram_client import TelegramClient
 from .wecom_bot_client import WeComBotClient
@@ -12,6 +13,7 @@ __all__ = [
     "NotificationMessage",
     "BarkClient",
     "GotifyClient",
+    "MeowPushClient",
     "NtfyClient",
     "TelegramClient",
     "WeComBotClient",

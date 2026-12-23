@@ -77,6 +77,7 @@ class NotificationSettingsModel(BaseModel):
     PUSHPLUS_TOPIC: Optional[str] = None
     GOTIFY_URL: Optional[str] = None
     GOTIFY_TOKEN: Optional[str] = None
+    MEOWPUSH_KEY: Optional[str] = None
     BARK_URL: Optional[str] = None
     WX_BOT_URL: Optional[str] = None
     TELEGRAM_BOT_TOKEN: Optional[str] = None
