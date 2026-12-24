@@ -234,6 +234,7 @@ const enUSExtra = {
       connect: 'Connect MeowPush',
       title: 'MeowPush',
       description: 'Connect to fill in your app key, or paste it here.',
+      manualDescription: 'Paste your push key or set up HTTPS for one-click authorization.',
       testSent: 'MeowPush: Test notification sent successfully.',
       learnMore: 'Learn more',
       purpose: 'Receive Goofish recommendations, prices and item links',

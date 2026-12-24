@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isConnectSupported } from '@azurdream/meowpush-app-connect'
 import { mountButton } from '@azurdream/meowpush-app-connect/ui'
 import '@azurdream/meowpush-app-connect/styles.css'
 import { BellRing, Radio, ShieldCheck, Send, TestTube2, Trash2, Webhook } from 'lucide-vue-next'
@@ -118,6 +119,7 @@ function meowpushWebsiteUrl() {
   return 'https://github.com/Usagi-org/ai-goofish-monitor'
 }
 
+const canConnectMeowPush = isConnectSupported()
 const connectButton = ref<HTMLElement | null>(null)
 watch([connectButton, locale, () => props.settings], ([target, language], _, onCleanup) => {
   if (!target) return
@@ -304,7 +306,7 @@ function resolveChannelBadge(channel: ChannelKey) {
         <CardHeader>
           <CardTitle>{{ t('notifyPanel.meowpush.title') }}</CardTitle>
           <CardDescription id="meowpush-help">
-            {{ t('notifyPanel.meowpush.description') }}
+            {{ canConnectMeowPush ? t('notifyPanel.meowpush.description') : t('notifyPanel.meowpush.manualDescription') }}
             <a :href="locale === 'zh-CN' ? 'https://docs.meowpush.com/zh/applications/' : 'https://docs.meowpush.com/en/applications/'"
               target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-primary hover:underline">
               {{ t('notifyPanel.meowpush.learnMore') }}
@@ -313,11 +315,11 @@ function resolveChannelBadge(channel: ChannelKey) {
         </CardHeader>
         <CardContent class="grid gap-2">
           <Label for="meowpush-key">{{ t('notifyPanel.meowpush.key') }}</Label>
-          <div class="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div class="grid items-start gap-3" :class="{ 'md:grid-cols-[minmax(0,1fr)_auto]': canConnectMeowPush }">
             <Input id="meowpush-key" type="password" aria-describedby="meowpush-help"
               :model-value="form.MEOWPUSH_KEY ?? ''" :placeholder="t('notifyPanel.secretKeepPlaceholder')"
               @update:model-value="(value) => updateSecretField('MEOWPUSH_KEY', String(value))" />
-            <div ref="connectButton" class="meowpush-connect order-last w-fit md:order-none"></div>
+            <div v-if="canConnectMeowPush" ref="connectButton" class="meowpush-connect order-last w-fit md:order-none"></div>
             <p v-if="secretConfigured.MEOWPUSH_KEY" class="text-xs text-slate-500">{{ t('notifyPanel.meowpush.configuredHint') }}</p>
           </div>
         </CardContent>

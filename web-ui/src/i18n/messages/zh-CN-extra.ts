@@ -234,6 +234,7 @@ const zhCNExtra = {
       connect: '连接喵Push',
       title: '喵Push',
       description: '可使用一键连接快速填入密钥，也可手动粘贴密钥。',
+      manualDescription: '粘贴推送密钥，或配置 HTTPS 访问以使用一键授权。',
       testSent: '喵Push：测试通知发送成功',
       learnMore: '了解更多',
       purpose: '接收闲鱼商品推荐、价格和商品链接',
