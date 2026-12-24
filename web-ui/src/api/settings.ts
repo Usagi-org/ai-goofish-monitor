@@ -7,6 +7,7 @@ export interface NotificationSettings {
   GOTIFY_URL?: string
   GOTIFY_TOKEN?: string
   BARK_URL?: string
+  MEOWPUSH_KEY?: string
   WX_BOT_URL?: string
   TELEGRAM_BOT_TOKEN?: string
   TELEGRAM_CHAT_ID?: string
@@ -19,6 +20,7 @@ export interface NotificationSettings {
   WEBHOOK_BODY?: string
   PCURL_TO_MOBILE?: boolean
   BARK_URL_SET?: boolean
+  MEOWPUSH_KEY_SET?: boolean
   GOTIFY_TOKEN_SET?: boolean
   WX_BOT_URL_SET?: boolean
   TELEGRAM_BOT_TOKEN_SET?: boolean
@@ -35,6 +37,7 @@ export interface NotificationSettingsUpdate {
   GOTIFY_URL?: string | null
   GOTIFY_TOKEN?: string | null
   BARK_URL?: string | null
+  MEOWPUSH_KEY?: string | null
   WX_BOT_URL?: string | null
   TELEGRAM_BOT_TOKEN?: string | null
   TELEGRAM_CHAT_ID?: string | null
@@ -98,6 +101,7 @@ export interface SystemStatus {
     gotify_url_set: boolean
     gotify_token_set: boolean
     bark_url_set: boolean
+    meowpush_key_set: boolean
     wx_bot_url_set: boolean
     telegram_bot_token_set: boolean
     telegram_chat_id_set: boolean

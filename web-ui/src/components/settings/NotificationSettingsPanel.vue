@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isConnectSupported } from '@azurdream/meowpush-app-connect'
+import { mountButton } from '@azurdream/meowpush-app-connect/ui'
+import '@azurdream/meowpush-app-connect/styles.css'
 import { BellRing, Radio, ShieldCheck, Send, TestTube2, Trash2, Webhook } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,7 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { NotificationSettings, NotificationSettingsUpdate, NotificationTestResponse } from '@/api/settings'
 
-type ChannelKey = 'ntfy' | 'pushplus' | 'bark' | 'gotify' | 'wecom' | 'telegram' | 'webhook'
+type ChannelKey = 'ntfy' | 'pushplus' | 'meowpush' | 'bark' | 'gotify' | 'wecom' | 'telegram' | 'webhook'
 
 const props = defineProps<{
   settings: NotificationSettings
@@ -21,7 +24,7 @@ const props = defineProps<{
   saveSettings: (payload: NotificationSettingsUpdate) => Promise<void>
   testSettings: (payload: { channel?: string; settings: NotificationSettingsUpdate }) => Promise<NotificationTestResponse>
 }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const initialValues = reactive<NotificationSettingsUpdate>({})
 const form = reactive<NotificationSettingsUpdate>({})
@@ -37,10 +40,11 @@ const mutableInitialValues = initialValues as Record<string, string | boolean | 
 const mutableForm = form as Record<string, string | boolean | null | undefined>
 const mutableClearedFields = clearedFields as Record<string, boolean>
 
-const secretFields = ['BARK_URL', 'GOTIFY_TOKEN', 'WX_BOT_URL', 'TELEGRAM_BOT_TOKEN', 'WEBHOOK_URL', 'WEBHOOK_HEADERS', 'PUSHPLUS_TOKEN'] as const
+const secretFields = ['BARK_URL', 'GOTIFY_TOKEN', 'WX_BOT_URL', 'TELEGRAM_BOT_TOKEN', 'WEBHOOK_URL', 'WEBHOOK_HEADERS', 'PUSHPLUS_TOKEN', 'MEOWPUSH_KEY'] as const
 const channelFields: Record<ChannelKey, (keyof NotificationSettingsUpdate)[]> = {
   ntfy: ['NTFY_TOPIC_URL'],
   pushplus: ['PUSHPLUS_TOKEN', 'PUSHPLUS_TOPIC'],
+  meowpush: ['MEOWPUSH_KEY'],
   bark: ['BARK_URL'],
   gotify: ['GOTIFY_URL', 'GOTIFY_TOKEN'],
   wecom: ['WX_BOT_URL'],
@@ -61,6 +65,7 @@ function syncFromSettings(settings: NotificationSettings) {
   initialValues.PCURL_TO_MOBILE = settings.PCURL_TO_MOBILE ?? true
 
   Object.assign(form, initialValues, {
+    MEOWPUSH_KEY: '',
     BARK_URL: '',
     GOTIFY_TOKEN: '',
     WX_BOT_URL: '',
@@ -70,6 +75,7 @@ function syncFromSettings(settings: NotificationSettings) {
     PUSHPLUS_TOKEN: '',
   })
 
+  secretConfigured.MEOWPUSH_KEY = !!settings.MEOWPUSH_KEY_SET
   secretConfigured.BARK_URL = !!settings.BARK_URL_SET
   secretConfigured.GOTIFY_TOKEN = !!settings.GOTIFY_TOKEN_SET
   secretConfigured.WX_BOT_URL = !!settings.WX_BOT_URL_SET
@@ -87,7 +93,9 @@ watch(() => props.settings, syncFromSettings, { immediate: true, deep: true })
 
 const activeChannels = computed(() => props.settings.CONFIGURED_CHANNELS ?? [])
 const summaryText = computed(() => (
-  activeChannels.value.length ? activeChannels.value.join(' / ') : t('notifyPanel.noActiveChannels')
+  activeChannels.value.length
+    ? activeChannels.value.map(key => key === 'meowpush' ? t('notifyPanel.meowpush.title') : key).join(' / ')
+    : t('notifyPanel.noActiveChannels')
 ))
 const webhookHeadersPlaceholder = computed(() => `${t('notifyPanel.webhook.headersPlaceholder')}${WEBHOOK_HEADERS_EXAMPLE}`)
 const webhookQueryPlaceholder = computed(() => `${t('notifyPanel.webhook.queryPlaceholder')}${WEBHOOK_QUERY_EXAMPLE}`)
@@ -98,6 +106,44 @@ function updateSecretField(field: keyof NotificationSettingsUpdate, value: strin
   mutableForm[field as string] = value
   mutableClearedFields[field as string] = false
 }
+
+function meowpushWebsiteUrl() {
+  try {
+    const { protocol, hostname, origin } = new URL(window.location.origin)
+    if ((protocol === 'http:' || protocol === 'https:') && hostname !== 'localhost' && hostname !== '127.0.0.1') {
+      return origin
+    }
+  } catch {
+    // 不透明来源（如 "null"）没有可用的部署地址。
+  }
+  return 'https://github.com/Usagi-org/ai-goofish-monitor'
+}
+
+const canConnectMeowPush = isConnectSupported()
+const connectButton = ref<HTMLElement | null>(null)
+watch([connectButton, locale, () => props.settings], ([target, language], _, onCleanup) => {
+  if (!target) return
+  const connection = mountButton(target, {
+    locale: language === 'zh-CN' ? 'zh-CN' : 'en',
+    label: t('notifyPanel.meowpush.connect'),
+    size: 'md',
+    application: {
+      name: t('app.name'),
+      description: t('notifyPanel.meowpush.purpose'),
+      websiteUrl: meowpushWebsiteUrl(),
+      iconUrl: 'https://dstatic.meowpush.com/third-party-res/icons/ai-goofish-monitor.png',
+    },
+    onSuccess: ({ pushKey }) => updateSecretField('MEOWPUSH_KEY', pushKey),
+  })
+  const stop = watch(
+    [() => form.MEOWPUSH_KEY, () => clearedFields.MEOWPUSH_KEY],
+    () => connection.cancel(),
+  )
+  onCleanup(() => {
+    stop()
+    connection.destroy()
+  })
+})
 
 function updateField(field: keyof NotificationSettingsUpdate, value: string) {
   mutableForm[field as string] = value
@@ -256,6 +302,36 @@ function resolveChannelBadge(channel: ChannelKey) {
         <CardFooter class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Badge :variant="isChannelConfigured('pushplus') ? 'default' : 'outline'">{{ resolveChannelBadge('pushplus') }}</Badge><div class="flex flex-wrap gap-2"><Button variant="ghost" size="sm" :disabled="props.isSaving" @click="clearChannel('pushplus')"><Trash2 class="h-4 w-4" />{{ t('notifyPanel.clear') }}</Button><Button variant="outline" size="sm" :disabled="props.isSaving" @click="handleTest('pushplus')"><TestTube2 class="h-4 w-4" />{{ t('notifyPanel.test') }}</Button></div></CardFooter>
       </Card>
 
+      <Card class="app-surface-subtle overflow-hidden border-l-4 border-l-[#FDB326]">
+        <CardHeader>
+          <CardTitle>{{ t('notifyPanel.meowpush.title') }}</CardTitle>
+          <CardDescription id="meowpush-help">
+            {{ canConnectMeowPush ? t('notifyPanel.meowpush.description') : t('notifyPanel.meowpush.manualDescription') }}
+            <a :href="locale === 'zh-CN' ? 'https://docs.meowpush.com/zh/applications/' : 'https://docs.meowpush.com/en/applications/'"
+              target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-primary hover:underline">
+              {{ t('notifyPanel.meowpush.learnMore') }}
+            </a>
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="grid gap-2">
+          <Label for="meowpush-key">{{ t('notifyPanel.meowpush.key') }}</Label>
+          <div class="grid items-start gap-3" :class="{ 'md:grid-cols-[minmax(0,1fr)_auto]': canConnectMeowPush }">
+            <Input id="meowpush-key" type="password" aria-describedby="meowpush-help"
+              :model-value="form.MEOWPUSH_KEY ?? ''" :placeholder="t('notifyPanel.secretKeepPlaceholder')"
+              @update:model-value="(value) => updateSecretField('MEOWPUSH_KEY', String(value))" />
+            <div v-if="canConnectMeowPush" ref="connectButton" class="meowpush-connect order-last w-fit md:order-none"></div>
+            <p v-if="secretConfigured.MEOWPUSH_KEY" class="text-xs text-slate-500">{{ t('notifyPanel.meowpush.configuredHint') }}</p>
+          </div>
+        </CardContent>
+        <CardFooter class="flex flex-wrap items-center justify-between gap-3">
+          <Badge :variant="isChannelConfigured('meowpush') ? 'default' : 'outline'">{{ resolveChannelBadge('meowpush') }}</Badge>
+          <div class="flex gap-2">
+            <Button variant="ghost" size="sm" :disabled="props.isSaving" @click="clearChannel('meowpush')"><Trash2 class="h-4 w-4" />{{ t('notifyPanel.clear') }}</Button>
+            <Button variant="outline" size="sm" :disabled="props.isSaving" @click="handleTest('meowpush')"><TestTube2 class="h-4 w-4" />{{ t('notifyPanel.test') }}</Button>
+          </div>
+        </CardFooter>
+      </Card>
+
       <div class="grid gap-4 xl:grid-cols-2">
         <Card class="app-surface-subtle overflow-hidden border-l-4 border-l-amber-500">
           <CardHeader><CardTitle>Bark</CardTitle><CardDescription>{{ t('notifyPanel.bark.description') }}</CardDescription></CardHeader>
@@ -314,9 +390,12 @@ function resolveChannelBadge(channel: ChannelKey) {
         <CardFooter class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Badge :variant="isChannelConfigured('webhook') ? 'default' : 'outline'">{{ resolveChannelBadge('webhook') }}</Badge><div class="flex flex-wrap gap-2"><Button variant="ghost" size="sm" :disabled="props.isSaving" @click="clearChannel('webhook')"><Trash2 class="h-4 w-4" />{{ t('notifyPanel.clear') }}</Button><Button variant="outline" size="sm" :disabled="props.isSaving" @click="handleTest('webhook')"><TestTube2 class="h-4 w-4" />{{ t('notifyPanel.test') }}</Button></div></CardFooter>
       </Card>
 
-      <div v-for="channel in ['ntfy', 'pushplus', 'bark', 'gotify', 'wecom', 'telegram', 'webhook']" :key="channel">
+      <div v-for="channel in ['ntfy', 'pushplus', 'meowpush', 'bark', 'gotify', 'wecom', 'telegram', 'webhook']" :key="channel">
         <div v-if="testResults[channel]" class="rounded-2xl border px-4 py-3 text-sm" :class="resultClass(channel as ChannelKey)">
-          {{ testResults[channel].label }}：{{ testResults[channel].message }}
+          <template v-if="channel === 'meowpush'">
+            {{ testResults[channel].success ? t('notifyPanel.meowpush.testSent') : testResults[channel].message }}
+          </template>
+          <template v-else>{{ testResults[channel].label }}：{{ testResults[channel].message }}</template>
         </div>
       </div>
     </div>
@@ -330,3 +409,18 @@ function resolveChannelBadge(channel: ChannelKey) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.meowpush-connect :deep(.mp-connect__status) {
+  @apply sr-only;
+}
+
+.meowpush-connect :deep(.mp-connect__row) {
+  @apply grid gap-1;
+}
+
+.meowpush-connect :deep(.mp-connect__link) {
+  contain: inline-size;
+  @apply text-center text-xs;
+}
+</style>
