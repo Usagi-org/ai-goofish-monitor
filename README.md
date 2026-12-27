@@ -1,3 +1,10 @@
+# 重要通知
+
+除了开源版本，我们还提供功能更强的商业版云平台  [MyGoofish](https://mygoofish.com/) 
+
+已实现秒级 **商品秒级上新监控** / **大模型+决策模型 AI研判** 等功能。目前平台开放注册，有监控需求的可以点击前往我们的 [MyGoofish](https://mygoofish.com/) 。
+
+
 # 闲鱼智能监控系统
 
 [中文] ｜ [English](README_EN.md)
