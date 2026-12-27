@@ -32,6 +32,7 @@ from src.config import (
 from src.parsers import (
     _parse_search_results_json,
     _parse_user_items_data,
+    is_session_expired_response,
     calculate_reputation_from_ratings,
     parse_ratings_data,
     parse_user_head_data,
@@ -996,8 +997,14 @@ async def scrape_xianyu(task_config: dict, debug_limit: int = 0):
                         log_time(f"第 {page_num} 页响应无效，跳过。")
                         continue
 
+                    response_json = await current_response.json()
+                    if is_session_expired_response(response_json):
+                        raise LoginRequiredError(
+                            f"登录态已失效 (API ret: {response_json.get('ret')})，"
+                            "请更新登录状态文件"
+                        )
                     basic_items = await _parse_search_results_json(
-                        await current_response.json(), f"第 {page_num} 页"
+                        response_json, f"第 {page_num} 页"
                     )
                     if not basic_items:
                         break

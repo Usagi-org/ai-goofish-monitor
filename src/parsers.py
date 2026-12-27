@@ -5,6 +5,22 @@ from src.config import AI_DEBUG_MODE
 from src.utils import safe_get
 
 
+SESSION_EXPIRED_MARKERS = ("SESSION_EXPIRED", "LOGIN_REQUIRED", "TOKEN_EXPIRED")
+
+
+def is_session_expired_response(json_data: dict) -> bool:
+    """mtop 响应是否表明登录态已失效。"""
+    if not isinstance(json_data, dict):
+        return False
+    ret = json_data.get("ret")
+    values = ret if isinstance(ret, list) else [ret]
+    return any(
+        isinstance(value, str)
+        and any(marker in value.upper() for marker in SESSION_EXPIRED_MARKERS)
+        for value in values
+    )
+
+
 async def _parse_search_results_json(json_data: dict, source: str) -> list:
     """解析搜索API的JSON数据，返回基础商品信息列表。"""
     page_data = []

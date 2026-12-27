@@ -3,6 +3,7 @@ import asyncio
 from src.parsers import (
     _parse_search_results_json,
     _parse_user_items_data,
+    is_session_expired_response,
     calculate_reputation_from_ratings,
     parse_ratings_data,
     parse_user_head_data,
@@ -19,6 +20,13 @@ def test_parse_search_results(load_json_fixture):
     assert "包邮" in item["商品标签"]
     assert "验货宝" in item["商品标签"]
     assert item["商品链接"].startswith("https://www.goofish.com/")
+
+
+def test_detects_session_expired_response():
+    assert is_session_expired_response({"ret": ["FAIL_SYS_SESSION_EXPIRED::Session过期"], "data": {}})
+    assert not is_session_expired_response({"ret": ["SUCCESS::调用成功"], "data": {"resultList": []}})
+    assert not is_session_expired_response({"ret": "SUCCESS::调用成功", "data": {}})
+    assert not is_session_expired_response({})
 
 
 def test_parse_user_head_and_items(load_json_fixture):
