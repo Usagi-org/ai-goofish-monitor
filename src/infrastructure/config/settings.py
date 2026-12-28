@@ -104,6 +104,7 @@ class AppSettings(_EnvSettings):
     web_username: str = _env_field("admin", "WEB_USERNAME")
     web_password: str = _env_field("admin123", "WEB_PASSWORD")
     task_log_retention_days: int = _env_field(7, "TASK_LOG_RETENTION_DAYS", ge=1)
+    mall_shopping_precheck_secret: Optional[str] = _env_field(None, "MALL_SHOPPING_PRECHECK_SECRET")
 
     # 文件路径配置
     config_file: str = "config.json"
