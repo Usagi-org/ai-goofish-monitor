@@ -13,6 +13,8 @@ async def search(keyword: str) -> list[dict]:
     from src.parsers import _parse_search_results_json
     from src.scraper import (
         _clean_kwargs,
+        _build_context_overrides,
+        _build_extra_headers,
         _default_context_options,
         _is_login_url,
         _resolve_browser_channel,
@@ -29,9 +31,18 @@ async def search(keyword: str) -> list[dict]:
             channel=_resolve_browser_channel(),
             args=prepare_chromium_launch_args(),
         )
+        context_options = _default_context_options()
+        storage_state = state_file
+        snapshot = _load_state_snapshot(state_file)
+        if isinstance(snapshot, dict) and any(key in snapshot for key in ("env", "headers", "page", "storage")):
+            storage_state = {"cookies": snapshot.get("cookies", [])}
+            context_options.update(_build_context_overrides(snapshot))
+            extra_headers = _build_extra_headers(snapshot.get("headers"))
+            if extra_headers:
+                context_options["extra_http_headers"] = extra_headers
         context = await browser.new_context(
-            storage_state=state_file,
-            **_clean_kwargs(_default_context_options()),
+            storage_state=storage_state,
+            **_clean_kwargs(context_options),
         )
         page = await context.new_page()
         try:
@@ -70,3 +81,10 @@ def _find_state_file(default: str) -> str | None:
             continue
         return str(path)
     return None
+
+
+def _load_state_snapshot(filename: str) -> dict | None:
+    try:
+        return json.loads(Path(filename).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
