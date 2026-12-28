@@ -97,3 +97,33 @@ def test_record_market_snapshots_and_build_price_history_insights(tmp_path, monk
     assert item_context["max_price"] == 10000.0
     assert item_context["price_change_amount"] == -500.0
     assert item_context["deal_label"] == "高性价比"
+
+
+
+def test_build_item_price_context_handles_formatted_price_snapshots():
+    snapshots = [
+        {
+            "snapshot_time": "2026-01-01T12:00:00",
+            "snapshot_day": "2026-01-01",
+            "run_id": "run-1",
+            "item_id": "2001",
+            "price": "¥1.2万",
+        },
+        {
+            "snapshot_time": "2026-01-02T12:00:00",
+            "snapshot_day": "2026-01-02",
+            "run_id": "run-2",
+            "item_id": "2002",
+            "price": "¥9,500",
+        },
+    ]
+
+    context = build_item_price_context(
+        snapshots,
+        item_id="2001",
+        current_price=12000.0,
+    )
+
+    assert context["observation_count"] == 1
+    assert context["min_price"] == 12000.0
+    assert context["market_avg_price"] == 9500.0
