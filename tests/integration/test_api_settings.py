@@ -25,6 +25,7 @@ _SETTINGS_ENV_KEYS = [
     "NTFY_TOPIC_URL",
     "GOTIFY_URL",
     "GOTIFY_TOKEN",
+    "MEOWPUSH_KEY",
     "BARK_URL",
     "WX_BOT_URL",
     "TELEGRAM_BOT_TOKEN",
@@ -437,3 +438,49 @@ def test_ai_test_endpoint_falls_back_to_responses_when_chat_completions_api_404(
     assert request_history[0][1]["messages"][0]["content"] == settings.AI_TEST_PROMPT
     assert request_history[1][0] == "responses"
     assert request_history[1][1]["input"][0]["content"][0]["text"] == settings.AI_TEST_PROMPT
+
+
+def test_meowpush_save_redact_test_and_clear(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    _clear_settings_env(monkeypatch)
+    env_file = tmp_path / ".env"
+    env_file.write_text("BARK_URL=https://example.com/other\n", encoding="utf-8")
+    monkeypatch.setattr(env_manager, "env_file", env_file)
+    client = _build_settings_client()
+    path = "/api/settings/notifications"
+    key = "mpdv" + "0" * 16
+    other_key = "mpnew_example-2.0"
+
+    assert client.put(path, json={"MEOWPUSH_KEY": []}).status_code == 422
+    invalid = client.put(path, json={"MEOWPUSH_KEY": "invalid-secret"})
+    assert invalid.status_code == 422
+    assert "invalid-secret" not in invalid.text
+    assert client.put(path, json={"MEOWPUSH_KEY": f" {key} "}).status_code == 200
+    assert client.put(path, json={"PCURL_TO_MOBILE": False}).status_code == 200
+    response = client.get(path)
+    assert response.json()["MEOWPUSH_KEY"] == ""
+    assert response.json()["MEOWPUSH_KEY_SET"] is True
+    assert key not in response.text
+    assert "meowpush" in response.json()["CONFIGURED_CHANNELS"]
+    status = client.get("/api/settings/status")
+    assert key not in status.text
+    assert status.json()["env_file"]["meowpush_key_set"] is True
+
+    delivery = Mock(status_code=200)
+    delivery.json.return_value = {"accepted": 2, "failed": 0, "results": [{"key": key}]}
+    post = Mock(return_value=delivery)
+    monkeypatch.setattr("requests.post", post)
+    for patch, expected in [({"MEOWPUSH_KEY": other_key}, other_key), ({"MEOWPUSH_KEY": "mp"}, "mp"), ({}, key)]:
+        test = client.post(path + "/test", json={"channel": "meowpush", "settings": patch})
+        assert list(test.json()["results"]) == ["meowpush"]
+        assert test.json()["results"]["meowpush"]["success"] is True
+        assert key not in test.text
+        assert other_key not in test.text
+        assert post.call_args.kwargs["json"]["key"] == expected
+
+    assert client.put(path, json={"MEOWPUSH_KEY": None}).status_code == 200
+    assert key not in env_file.read_text(encoding="utf-8")
+    assert client.get(path).json()["MEOWPUSH_KEY_SET"] is False
+    assert client.post(path + "/test", json={"channel": "meowpush"}).status_code == 422
+    assert post.call_count == 3

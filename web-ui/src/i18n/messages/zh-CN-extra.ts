@@ -230,6 +230,17 @@ const zhCNExtra = {
     ntfy: {
       description: '适合轻量推送，URL 非敏感，可直接回显和修改。',
     },
+    meowpush: {
+      connect: '连接喵Push',
+      title: '喵Push',
+      description: '可使用一键连接快速填入密钥，也可手动粘贴密钥。',
+      manualDescription: '粘贴推送密钥，或配置 HTTPS 访问以使用一键授权。',
+      testSent: '喵Push：测试通知发送成功',
+      learnMore: '了解更多',
+      purpose: '接收闲鱼商品推荐、价格和商品链接',
+      key: '推送密钥',
+      configuredHint: '已保存推送密钥，当前页面不回显。',
+    },
     bark: {
       description: 'URL 含设备 key，已改为不回显模式。',
       configuredHint: '已配置敏感值，当前页面不回显。',

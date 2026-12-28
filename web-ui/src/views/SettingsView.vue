@@ -310,7 +310,7 @@ watch(selectedPrompt, async (value) => {
                             </span>
                         </div>
                          <div class="text-xs text-gray-500 mt-1">
-                            {{ systemStatus.configured_notification_channels?.join(', ') || t('settings.status.none') }}
+                            {{ systemStatus.configured_notification_channels?.map(key => key === 'meowpush' ? t('notifyPanel.meowpush.title') : key).join(', ') || t('settings.status.none') }}
                         </div>
                     </div>
                 </div>

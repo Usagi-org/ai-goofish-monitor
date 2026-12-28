@@ -5,6 +5,7 @@ from src.infrastructure.config.settings import NotificationSettings
 
 from .bark_client import BarkClient
 from .gotify_client import GotifyClient
+from .meowpush_client import MeowPushClient
 from .ntfy_client import NtfyClient
 from .telegram_client import TelegramClient
 from .wecom_bot_client import WeComBotClient
@@ -21,6 +22,7 @@ def build_notification_clients(settings: NotificationSettings):
             settings.pushplus_topic,
             pcurl_to_mobile=pcurl_to_mobile,
         ),
+        MeowPushClient(settings.meowpush_key, pcurl_to_mobile=pcurl_to_mobile),
         BarkClient(settings.bark_url, pcurl_to_mobile=pcurl_to_mobile),
         GotifyClient(
             settings.gotify_url,
