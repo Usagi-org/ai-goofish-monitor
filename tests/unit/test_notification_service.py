@@ -4,6 +4,7 @@ import pytest
 
 from src.infrastructure.external.notification_clients.base import NotificationClient
 from src.infrastructure.external.notification_clients.pushplus_client import PushPlusClient
+from src.infrastructure.external.notification_clients.telegram_client import TelegramClient
 from src.infrastructure.external.notification_clients.webhook_client import WebhookClient
 from src.services.notification_service import NotificationService
 
@@ -133,3 +134,35 @@ def test_pushplus_client_rejects_business_error_with_http_200(monkeypatch):
 
     with pytest.raises(RuntimeError, match="无效的用户token"):
         asyncio.run(client.send(_product(), "价格合适"))
+
+
+def test_telegram_client_escapes_html_in_product_text(monkeypatch):
+    captured = {}
+
+    class _Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"ok": True}
+
+    def _fake_post(url, **kwargs):
+        captured.update(kwargs["json"])
+        return _Response()
+
+    monkeypatch.setattr("requests.post", _fake_post)
+    client = TelegramClient(bot_token="token", chat_id="1")
+    product = {
+        # 第 50 个字符正好是 &，确认先截断再转义，不会截断出半个实体
+        "商品标题": "A" * 49 + "&<b>",
+        "当前售价": "¥100",
+        "商品链接": "https://www.goofish.com/item?id=1&categoryId=2",
+    }
+
+    asyncio.run(client.send(product, "价格<500 & 成色好"))
+
+    text = captured["text"]
+    assert captured["parse_mode"] == "HTML"
+    assert f"<b>{'A' * 49}&amp;...</b>" in text
+    assert "原因: 价格&lt;500 &amp; 成色好" in text
+    assert "item?id=1&amp;categoryId=2" in text

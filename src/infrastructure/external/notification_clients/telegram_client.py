@@ -2,6 +2,7 @@
 Telegram 通知客户端
 """
 import asyncio
+from html import escape
 from typing import Dict
 
 import requests
@@ -37,17 +38,19 @@ class TelegramClient(NotificationClient):
             raise RuntimeError("Telegram 未启用")
 
         message = self._build_message(product_data, reason)
+        title = message.title[:50] + ("..." if len(message.title) > 50 else "")
+        # HTML 模式下未转义的 < > & 会让 Telegram 返回 400，整条通知丢失
         telegram_message = [
             "🚨 <b>新推荐!</b>",
             "",
-            f"<b>{message.title[:50]}{'...' if len(message.title) > 50 else ''}</b>",
+            f"<b>{escape(title)}</b>",
             "",
-            f"💰 价格: {message.price}",
-            f"📝 原因: {message.reason}",
+            f"💰 价格: {escape(str(message.price))}",
+            f"📝 原因: {escape(str(message.reason))}",
         ]
         if message.mobile_link:
-            telegram_message.append(f"📱 <a href='{message.mobile_link}'>手机端链接</a>")
-        telegram_message.append(f"💻 <a href='{message.desktop_link}'>电脑端链接</a>")
+            telegram_message.append(f"📱 <a href='{escape(message.mobile_link)}'>手机端链接</a>")
+        telegram_message.append(f"💻 <a href='{escape(message.desktop_link)}'>电脑端链接</a>")
 
         telegram_api_url = f"{self.api_base_url}/bot{self.bot_token}/sendMessage"
         telegram_payload = {
