@@ -51,4 +51,13 @@ def test_save_to_jsonl(tmp_path, monkeypatch):
             sort_order="asc",
         )
     )
-    assert records == [record]
+    # 读取时会附加可见性字段，见 result_storage_service._decorate_record_visibility
+    assert records == [
+        {
+            **record,
+            "_status": "active",
+            "_matched_blacklist_keywords": [],
+            "_hidden_reason": None,
+            "_effective_hidden": False,
+        }
+    ]
