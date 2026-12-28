@@ -33,10 +33,12 @@ router = APIRouter(prefix="/api/results", tags=["results"])
 DEFAULT_EXPORT_FILENAME = "export.csv"
 
 
-def _build_download_headers(export_name: str) -> dict[str, str]:
+def _build_download_headers(
+    export_name: str, *, fallback_name: str = DEFAULT_EXPORT_FILENAME
+) -> dict[str, str]:
     ascii_name = export_name.encode("ascii", "ignore").decode("ascii")
     if ascii_name != export_name or not ascii_name:
-        ascii_name = DEFAULT_EXPORT_FILENAME
+        ascii_name = fallback_name
     encoded_name = quote(export_name, safe="")
     return {
         "Content-Disposition": (
@@ -62,7 +64,7 @@ async def download_result_file(filename: str):
     return Response(
         content=await build_result_ndjson(filename),
         media_type="application/x-ndjson",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers=_build_download_headers(filename, fallback_name="export.jsonl"),
     )
 
 

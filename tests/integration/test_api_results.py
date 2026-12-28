@@ -198,7 +198,7 @@ def test_results_insights_and_export_csv(tmp_path, monkeypatch):
     assert "Demo One" in text
 
 
-def test_results_export_csv_supports_unicode_filename(tmp_path, monkeypatch):
+def test_results_csv_export_and_jsonl_download_support_unicode_filename(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     jsonl_dir = tmp_path / "jsonl"
     jsonl_dir.mkdir(parents=True, exist_ok=True)
@@ -236,6 +236,14 @@ def test_results_export_csv_supports_unicode_filename(tmp_path, monkeypatch):
     disposition = export_resp.headers["content-disposition"]
     assert 'filename="export.csv"' in disposition
     assert "filename*=UTF-8''%E6%BC%94%E7%A4%BA_full_data.csv" in disposition
+
+    download_resp = client.get("/api/results/files/演示_full_data.jsonl")
+    assert download_resp.status_code == 200
+    assert "application/x-ndjson" in download_resp.headers["content-type"]
+    disposition = download_resp.headers["content-disposition"]
+    assert 'filename="export.jsonl"' in disposition
+    assert "filename*=UTF-8''%E6%BC%94%E7%A4%BA_full_data.jsonl" in disposition
+    assert json.loads(download_resp.text) == records[0]
 
 
 def test_results_blacklist_rules_hide_items_from_view_and_insights(tmp_path, monkeypatch):
@@ -412,5 +420,6 @@ def test_results_blacklist_rules_hide_items_from_view_and_insights(tmp_path, mon
 
     download_resp = client.get("/api/results/files/macbook_air_m1_full_data.jsonl")
     assert download_resp.status_code == 200
+    assert 'filename="macbook_air_m1_full_data.jsonl"' in download_resp.headers["content-disposition"]
     assert "MacBook Air Intel i5 8+256" in download_resp.text
     assert "MacBook Pro Intel 13寸" in download_resp.text
