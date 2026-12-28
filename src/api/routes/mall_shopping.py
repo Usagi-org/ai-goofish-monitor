@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.infrastructure.config.settings import settings
 from src.infrastructure.persistence.storage_names import build_result_filename
 from src.services.result_storage_service import query_result_records
+from src.services.mall_precheck_search import search as live_search
 
 
 router = APIRouter(prefix="/api/internal/v1/mall/shopping", tags=["mall_shopping"])
@@ -139,16 +140,26 @@ async def precheck(
         raise HTTPException(status_code=422, detail="validation_error") from None
 
     checked_at = datetime.now(timezone.utc)
-    _, records = await query_result_records(
-        build_result_filename(body.keyword),
-        ai_recommended_only=False,
-        keyword_recommended_only=False,
-        sort_by="publish_time",
-        sort_order="desc",
-        page=1,
-        limit=20,
-        include_hidden=False,
-    )
+    records = []
+    try:
+        live_items = await live_search(body.keyword)
+        records = [{"商品信息": item} for item in live_items]
+    except Exception:
+        records = []
+    if not records:
+        _, records = await query_result_records(
+            build_result_filename(body.keyword),
+            ai_recommended_only=False,
+            keyword_recommended_only=False,
+            sort_by="publish_time",
+            sort_order="desc",
+            page=1,
+            limit=20,
+            include_hidden=False,
+        )
+    records.sort(key=lambda record: _published_at(
+        (record.get("商品信息", {}) or {}).get("发布时间"), checked_at
+    ), reverse=True)
     samples = []
     for record in records:
         item = record.get("商品信息", {}) or {}

@@ -47,7 +47,7 @@ async def _parse_search_results_json(json_data: dict, source: str) -> list:
                 if "验货宝" in content:
                     tags.append("验货宝")
 
-            page_data.append({
+            parsed_item = {
                 "商品标题": title,
                 "当前售价": price,
                 "商品原价": original_price,
@@ -58,7 +58,11 @@ async def _parse_search_results_json(json_data: dict, source: str) -> list:
                 "商品链接": raw_link.replace("fleamarket://", "https://www.goofish.com/"),
                 "发布时间": datetime.fromtimestamp(int(pub_time_ts)/1000).strftime("%Y-%m-%d %H:%M") if pub_time_ts.isdigit() else "未知时间",
                 "商品ID": item_id
-            })
+            }
+            if image_url:
+                parsed_item["商品主图链接"] = image_url
+                parsed_item["商品图片列表"] = [image_url]
+            page_data.append(parsed_item)
         print(f"LOG: ({source}) 成功解析到 {len(page_data)} 条商品基础信息。")
         return page_data
     except Exception as e:
