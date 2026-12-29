@@ -64,11 +64,11 @@ async function handleLogin() {
         <CardContent class="grid gap-4">
           <div class="grid gap-2">
             <Label for="username">{{ t('login.username') }}</Label>
-            <Input id="username" type="text" v-model="username" placeholder="admin" required />
+            <Input id="username" name="username" autocomplete="username" type="text" v-model="username" placeholder="admin" required />
           </div>
           <div class="grid gap-2">
             <Label for="password">{{ t('login.password') }}</Label>
-            <Input id="password" type="password" v-model="password" required />
+            <Input id="password" name="password" autocomplete="current-password" type="password" v-model="password" required />
           </div>
           <div v-if="error" class="text-sm font-medium text-red-500" role="alert">
             {{ error }}

@@ -204,12 +204,15 @@ watch(selectedPrompt, async (value) => {
           </CardHeader>
           <CardContent v-if="isReady" class="space-y-4">
             <div class="grid gap-2">
-              <Label>API Base URL</Label>
-              <Input v-model="aiSettings.OPENAI_BASE_URL" placeholder="https://api.openai.com/v1" />
+              <Label for="ai-openai-base-url">API Base URL</Label>
+              <Input id="ai-openai-base-url" name="ai-openai-base-url" autocomplete="off" v-model="aiSettings.OPENAI_BASE_URL" placeholder="https://api.openai.com/v1" />
             </div>
             <div class="grid gap-2">
-              <Label>API Key</Label>
+              <Label for="ai-openai-api-key">API Key</Label>
               <Input
+                id="ai-openai-api-key"
+                name="ai-openai-api-key"
+                autocomplete="new-password"
                 v-model="aiSettings.OPENAI_API_KEY"
                 type="password"
                 :placeholder="t('settings.ai.keyPlaceholder')"
@@ -219,12 +222,12 @@ watch(selectedPrompt, async (value) => {
               </p>
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('settings.ai.modelName') }}</Label>
-              <Input v-model="aiSettings.OPENAI_MODEL_NAME" placeholder="gpt-3.5-turbo" />
+              <Label for="ai-openai-model-name">{{ t('settings.ai.modelName') }}</Label>
+              <Input id="ai-openai-model-name" name="ai-openai-model-name" autocomplete="off" v-model="aiSettings.OPENAI_MODEL_NAME" placeholder="gpt-3.5-turbo" />
             </div>
             <div class="grid gap-2">
-              <Label>{{ t('settings.ai.proxy') }}</Label>
-              <Input v-model="aiSettings.PROXY_URL" placeholder="http://127.0.0.1:7890" />
+              <Label for="ai-proxy-url">{{ t('settings.ai.proxy') }}</Label>
+              <Input id="ai-proxy-url" name="ai-proxy-url" autocomplete="off" v-model="aiSettings.PROXY_URL" placeholder="http://127.0.0.1:7890" />
             </div>
           </CardContent>
           <CardContent v-else class="py-8 text-sm text-gray-500">
